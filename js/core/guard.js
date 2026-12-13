@@ -6,14 +6,26 @@
    ========================================================================== */
 import * as session from './session.js';
 
-function currentPath() {
-    const path = window.location.pathname + window.location.search;
-    return path.charAt(0) === '/' ? path.slice(1) : path;
+function nextFromHere(loginPath) {
+    /* Express the current page relative to the login page's directory, so the
+       value stays correct when the site is served from a sub-path
+       (e.g. /Addis-luxury/admin/) and when it is served from a domain root. */
+    try {
+        const loginUrl = new URL(loginPath, window.location.href);
+        const baseDir = loginUrl.pathname.replace(/[^/]*$/, '');
+        const here = window.location.pathname + window.location.search;
+        if (baseDir && here.indexOf(baseDir) === 0) {
+            return here.slice(baseDir.length);
+        }
+    } catch (err) { /* fall through */ }
+    return '';
 }
 
 export function signInUrl(loginPath, nextPath) {
-    const next = nextPath || currentPath();
-    return loginPath + '?next=' + encodeURIComponent(next);
+    const next = nextPath || nextFromHere(loginPath);
+    return next
+        ? loginPath + '?next=' + encodeURIComponent(next)
+        : loginPath;
 }
 
 export function signOut(redirectTo) {
