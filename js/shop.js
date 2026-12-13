@@ -4,6 +4,7 @@
    ========================================================================== */
 (function () {
     'use strict';
+    function initShop() {
 
     var grid = document.getElementById('m-shop-grid');
     if (!grid) return;
@@ -308,4 +309,7 @@
     setCounts();
     readUrl();
     apply();
+    }
+    window.ADISS_initShop = initShop;
+    initShop();
 })();
