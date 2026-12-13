@@ -28,7 +28,7 @@
         size: 'all',
         colour: 'all',
         availability: [],
-        max: PRICE_MAX,
+        max: Infinity,
         sort: 'featured'
     };
 
@@ -128,7 +128,6 @@
         if (state.size !== 'all' && d.sizes.indexOf(state.size) === -1) return false;
         if (state.colour !== 'all' && d.colour !== state.colour) return false;
         if (state.availability.length && state.availability.indexOf(d.availability) === -1) return false;
-        if (d.price > state.max) return false;
         return true;
     }
 
