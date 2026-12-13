@@ -128,7 +128,7 @@ async function boot(u){
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.id));
   try{const p=await getProfile();const n=[p.firstName,p.lastName].filter(Boolean).join(' ');if(n)$('#gate-email').textContent=n+' · '+(u.email||'');
     $('#gate-session').dataset.state='ok';$('#gate-session-text').textContent='Session verified';}
-  catch(e){$('#gate-session').dataset.state='error';$('#gate-session-text').textContent=e.status===0?'API unreachable — start backend on 8080':'Session check failed';
+  catch(e){$('#gate-session').dataset.state='error';$('#gate-session').dataset.state=e.status===404?'ok':'error';$('#gate-session-text').textContent=e.status===404?'Session verified':e.status===0?'API unreachable — start backend on 8080':'Session check failed ('+e.status+')';
     /* profile may not exist yet; do not log admin out */}
   go('overview');
 }
