@@ -129,7 +129,7 @@ async function boot(u){
   try{const p=await getProfile();const n=[p.firstName,p.lastName].filter(Boolean).join(' ');if(n)$('#gate-email').textContent=n+' · '+(u.email||'');
     $('#gate-session').dataset.state='ok';$('#gate-session-text').textContent='Session verified';}
   catch(e){$('#gate-session').dataset.state='error';$('#gate-session-text').textContent=e.status===0?'API unreachable — start backend on 8080':'Session check failed';
-    if(e.status===401||e.status===403){setTimeout(()=>signOut('../login.html'),900);return}}
+    /* profile may not exist yet; do not log admin out */}
   go('overview');
 }
 const stored=requireAdmin({loginPath:'../login.html'});
