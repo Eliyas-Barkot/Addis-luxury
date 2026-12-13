@@ -13,7 +13,7 @@ const $$ = (selector, root) => Array.prototype.slice.call((root || document).que
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const MIN_PASSWORD = 8;
+const MIN_PASSWORD = 12;
 
 /* ------------------------------------------------------------------ shell */
 
@@ -267,7 +267,7 @@ function validateField(form, input, mode) {
             return '';
         case 'password': {
             if (!value) return 'Enter your password.';
-            if (mode === 'register' && value.length < MIN_PASSWORD) return 'Use at least 8 characters.';
+            if (mode === 'register' && value.length < MIN_PASSWORD) return 'Use at least 12 characters.';
             return '';
         }
         case 'confirm': {

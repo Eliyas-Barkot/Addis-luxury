@@ -213,10 +213,11 @@ export async function signIn(email, password, remember) {
  */
 export async function register(fields, remember) {
     const payload = await post('/api/auth/register', {
-        firstName: fields.firstName,
-        lastName: fields.lastName,
+        first_name: fields.firstName,
+        last_name: fields.lastName,
         email: fields.email,
-        password: fields.password
+        password: fields.password,
+        confirmPassword: fields.password
     });
     return setSession(payload, remember);
 }
