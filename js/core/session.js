@@ -208,8 +208,8 @@ export async function signIn(email, password, remember) {
 }
 
 /**
- * RegisterRequest — firstName / lastName / email / password.
- * Assumed shapes are isolated in this one call so a contract change is local.
+ * RegisterRequest — first_name / last_name / email / password / confirmPassword (min 12).
+ * Backend field names differ from CreateAdminRequest (camelCase); keep exact.
  */
 export async function register(fields, remember) {
     const payload = await post('/api/auth/register', {

@@ -24,7 +24,7 @@ document.addEventListener('submit', async e => {
         if (status) status.textContent = 'Welcome to ADISS — you are on the list.';
         form.reset();
     } catch (err) {
-        if (status) status.textContent = err.message || 'Subscription failed. Please try again.';
+        if (status) status.textContent = (err.fieldErrors && err.fieldErrors.email) || err.message || 'Subscription failed. Please try again.';
     }
 }, true);
 
@@ -106,7 +106,7 @@ document.addEventListener('click', async e => {
         if (note) { note.textContent = 'Added to your bag — size ' + size + '.'; note.classList.add('is-visible'); }
         syncCartBadge();
     } catch (err) {
-        if (note) { note.textContent = err.message || 'Could not add to bag.'; note.classList.add('is-visible'); }
+        if (note) { const fe=err.fieldErrors?Object.values(err.fieldErrors).join(' '):''; note.textContent = fe || err.message || 'Could not add to bag.'; note.classList.add('is-visible'); }
     }
 }, true);
 
