@@ -37,7 +37,7 @@ async function initShop() {
         const products = await getProducts({ page: 0, size: 100 });
         if (!products.length) {
             grid.innerHTML = '<p class="m-shop-empty" role="status">No pieces are available yet. Please check back soon.</p>';
-            const c = document.getElementById('m-shop-count'); if (c) c.textContent = '0 pieces';
+            if (window.ADISS_initShop) window.ADISS_initShop();
             return;
         }
         grid.innerHTML = products.map(p => `
@@ -57,6 +57,7 @@ async function initShop() {
         if (window.ADISS_initShop) window.ADISS_initShop();
     } catch (err) {
         grid.innerHTML = '<p class="m-shop-empty" role="alert">The collection could not be loaded. Please check the House API is running and try again.</p>';
+        if (window.ADISS_initShop) window.ADISS_initShop();
     }
 }
 
