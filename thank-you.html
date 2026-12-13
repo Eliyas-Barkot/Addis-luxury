@@ -23,7 +23,7 @@
 
     <meta name="google-site-verification" content="VERIFICATION_CODE_HERE">
 
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DVZ6rcUr/rn/B4fIYEhi4xJV/qflCwWiRQqjZG/nUM8=' 'sha256-rYYtDQxhwu50oVGAP7qDyhudhizrUwDsq+qwLrmnXD4=' https://www.googletagmanager.com https://www.google-analytics.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https: blob:; connect-src 'self' https://www.google-analytics.com https://analytics.google.com; frame-src 'self' https://www.google.com https://maps.google.com; form-action 'self'; base-uri 'self'; upgrade-insecure-requests;">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DVZ6rcUr/rn/B4fIYEhi4xJV/qflCwWiRQqjZG/nUM8=' 'sha256-rYYtDQxhwu50oVGAP7qDyhudhizrUwDsq+qwLrmnXD4=' https://www.googletagmanager.com https://www.google-analytics.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https: blob: http://localhost:8080; connect-src 'self' http://localhost:8080 https://www.google-analytics.com https://analytics.google.com; frame-src 'self' https://www.google.com https://maps.google.com; form-action 'self'; base-uri 'self';">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -288,5 +288,7 @@
     </div>
 
     <script src="js/main.js"></script>
+    <script src="js/config.js"></script>
+    <script type="module" src="js/integration.js"></script>
 </body>
 </html>
