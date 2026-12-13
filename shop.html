@@ -166,7 +166,7 @@
                     Filter
                 </button>
                 <div class="m-shop-toolbar__right">
-                    <span class="m-shop-count" id="m-shop-count">06 Pieces</span>
+                    <span class="m-shop-count" id="m-shop-count">00 Pieces</span>
                     <label class="m-sort-wrap" for="m-sort">Sort by
                         <select id="m-sort">
                             <option value="featured">Featured</option>
@@ -188,11 +188,7 @@
 
                 <div class="m-filter-group">
                     <div class="m-filter-group__head"><span>Category</span><button type="button" data-filter-reset>Clear</button></div>
-                    <label class="m-check"><input type="checkbox" value="Women's Couture" data-filter="category"><span class="m-check__box"></span>Women&rsquo;s Couture<span class="m-check__count" data-count-category="Women's Couture">1</span></label>
-                    <label class="m-check"><input type="checkbox" value="Men's Tailoring" data-filter="category"><span class="m-check__box"></span>Men&rsquo;s Tailoring<span class="m-check__count" data-count-category="Men's Tailoring">2</span></label>
-                    <label class="m-check"><input type="checkbox" value="Ethiopian Craft Line" data-filter="category"><span class="m-check__box"></span>Ethiopian Craft Line<span class="m-check__count" data-count-category="Ethiopian Craft Line">1</span></label>
-                    <label class="m-check"><input type="checkbox" value="UAE Limited Edition" data-filter="category"><span class="m-check__box"></span>UAE Limited Edition<span class="m-check__count" data-count-category="UAE Limited Edition">1</span></label>
-                    <label class="m-check"><input type="checkbox" value="Silk Accessories" data-filter="category"><span class="m-check__box"></span>Silk Accessories<span class="m-check__count" data-count-category="Silk Accessories">1</span></label>
+                    <div id="m-category-filters"></div>
                 </div>
 
                 <div class="m-filter-group">
@@ -223,8 +219,8 @@
 
                 <div class="m-filter-group">
                     <div class="m-filter-group__head"><span>Availability</span></div>
-                    <label class="m-check"><input type="checkbox" value="available" data-filter="availability"><span class="m-check__box"></span>In Stock<span class="m-check__count">6</span></label>
-                    <label class="m-check"><input type="checkbox" value="coming-soon" data-filter="availability"><span class="m-check__box"></span>Coming Soon<span class="m-check__count">0</span></label>
+                    <label class="m-check"><input type="checkbox" value="available" data-filter="availability"><span class="m-check__box"></span>In Stock<span class="m-check__count" data-count-availability="available">0</span></label>
+                    <label class="m-check"><input type="checkbox" value="coming-soon" data-filter="availability"><span class="m-check__box"></span>Coming Soon<span class="m-check__count" data-count-availability="coming-soon">0</span></label>
                 </div>
 
                 <div class="m-filter-group">
@@ -237,114 +233,7 @@
             <div class="m-shop-results">
                 <div class="m-shop-chips" id="m-active-filters" aria-label="Active filters"></div>
                 <div class="m-shop-grid" id="m-shop-grid">
-
-                    <article class="m-product m-shop-card" data-name="The Empress Kemis Evening Gown" data-category="Women's Couture" data-size="XS|S|M|L" data-colour="ivory" data-availability="available" data-price="2850">
-                        <a class="m-product__media" href="product-detail.html?id=empress-kemis-gown" aria-label="The Empress Kemis Evening Gown">
-                            <img class="m-product__main" src="images/campaign/piece-02.jpg" alt="The Empress Kemis Evening Gown in warm ivory" width="758" height="1012" loading="lazy" decoding="async">
-                            <img class="m-product__alt" src="images/campaign/portrait-02.jpg" alt="" aria-hidden="true" width="1020" height="1020" loading="lazy" decoding="async">
-                            <span class="m-product__flag">Available</span>
-                        </a>
-                        <div class="m-product__body">
-                            <div class="m-product__info">
-                                <h2 class="m-product__name"><a href="product-detail.html?id=empress-kemis-gown">The Empress Kemis Evening Gown</a></h2>
-                                <p class="m-product__note">Presence, in silk.</p>
-                                <span class="m-product__price" data-price-usd="2850">$2,850</span>
-                            </div>
-                            <a class="m-product__cart" href="product-detail.html?id=empress-kemis-gown" aria-label="View The Empress Kemis Evening Gown">
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 8.4h13.6l-.8 12.1H6z"/><path d="M9 8.4V6.6a3 3 0 0 1 6 0v1.8"/></svg>
-                            </a>
-                        </div>
-                    </article>
-
-                    <article class="m-product m-shop-card" data-name="Arabian Nights Bespoke Tuxedo" data-category="Men's Tailoring" data-size="38R|40R|42R|44R" data-colour="noir" data-availability="available" data-price="3400">
-                        <a class="m-product__media" href="product-detail.html?id=arabian-nights-tuxedo" aria-label="Arabian Nights Bespoke Tuxedo">
-                            <img class="m-product__main" src="images/campaign/piece-05.jpg" alt="Arabian Nights Bespoke Tuxedo in midnight wool" width="758" height="1012" loading="lazy" decoding="async">
-                            <img class="m-product__alt" src="images/campaign/piece-01.jpg" alt="" aria-hidden="true" width="758" height="1012" loading="lazy" decoding="async">
-                            <span class="m-product__flag">Available</span>
-                        </a>
-                        <div class="m-product__body">
-                            <div class="m-product__info">
-                                <h2 class="m-product__name"><a href="product-detail.html?id=arabian-nights-tuxedo">Arabian Nights Bespoke Tuxedo</a></h2>
-                                <p class="m-product__note">Tailoring, composed.</p>
-                                <span class="m-product__price" data-price-usd="3400">$3,400</span>
-                            </div>
-                            <a class="m-product__cart" href="product-detail.html?id=arabian-nights-tuxedo" aria-label="View Arabian Nights Bespoke Tuxedo">
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 8.4h13.6l-.8 12.1H6z"/><path d="M9 8.4V6.6a3 3 0 0 1 6 0v1.8"/></svg>
-                            </a>
-                        </div>
-                    </article>
-
-                    <article class="m-product m-shop-card" data-name="Highland Weave Silk Cape" data-category="Ethiopian Craft Line" data-size="One Size" data-colour="natural" data-availability="available" data-price="1650">
-                        <a class="m-product__media" href="product-detail.html?id=highland-weave-cape" aria-label="Highland Weave Silk Cape">
-                            <img class="m-product__main" src="images/campaign/piece-04.jpg" alt="Highland Weave Silk Cape in natural ivory" width="758" height="1012" loading="lazy" decoding="async">
-                            <img class="m-product__alt" src="images/campaign/portrait-04.jpg" alt="" aria-hidden="true" width="1020" height="1020" loading="lazy" decoding="async">
-                            <span class="m-product__flag">Handwoven</span>
-                        </a>
-                        <div class="m-product__body">
-                            <div class="m-product__info">
-                                <h2 class="m-product__name"><a href="product-detail.html?id=highland-weave-cape">Highland Weave Silk Cape</a></h2>
-                                <p class="m-product__note">Cloth with memory.</p>
-                                <span class="m-product__price" data-price-usd="1650">$1,650</span>
-                            </div>
-                            <a class="m-product__cart" href="product-detail.html?id=highland-weave-cape" aria-label="View Highland Weave Silk Cape">
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 8.4h13.6l-.8 12.1H6z"/><path d="M9 8.4V6.6a3 3 0 0 1 6 0v1.8"/></svg>
-                            </a>
-                        </div>
-                    </article>
-
-                    <article class="m-product m-shop-card" data-name="Desert Bloom Silk Gown" data-category="UAE Limited Edition" data-size="XS|S|M|L" data-colour="sand" data-availability="available" data-price="3100">
-                        <a class="m-product__media" href="product-detail.html?id=desert-bloom-gown" aria-label="Desert Bloom Silk Gown">
-                            <img class="m-product__main" src="images/campaign/piece-06.jpg" alt="Desert Bloom Silk Gown in pale sand silk" width="758" height="1012" loading="lazy" decoding="async">
-                            <img class="m-product__alt" src="images/campaign/portrait-06.jpg" alt="" aria-hidden="true" width="1020" height="1020" loading="lazy" decoding="async">
-                            <span class="m-product__flag">UAE Edition</span>
-                        </a>
-                        <div class="m-product__body">
-                            <div class="m-product__info">
-                                <h2 class="m-product__name"><a href="product-detail.html?id=desert-bloom-gown">Desert Bloom Silk Gown</a></h2>
-                                <p class="m-product__note">Light, held.</p>
-                                <span class="m-product__price" data-price-usd="3100">$3,100</span>
-                            </div>
-                            <a class="m-product__cart" href="product-detail.html?id=desert-bloom-gown" aria-label="View Desert Bloom Silk Gown">
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 8.4h13.6l-.8 12.1H6z"/><path d="M9 8.4V6.6a3 3 0 0 1 6 0v1.8"/></svg>
-                            </a>
-                        </div>
-                    </article>
-
-                    <article class="m-product m-shop-card" data-name="The Diplomat Executive Suit" data-category="Men's Tailoring" data-size="38R|40R|42R|44R" data-colour="charcoal" data-availability="available" data-price="2450">
-                        <a class="m-product__media" href="product-detail.html?id=diplomat-executive-suit" aria-label="The Diplomat Executive Suit">
-                            <img class="m-product__main" src="images/campaign/piece-01.jpg" alt="The Diplomat Executive Suit in charcoal wool" width="758" height="1012" loading="lazy" decoding="async">
-                            <img class="m-product__alt" src="images/campaign/piece-03.jpg" alt="" aria-hidden="true" width="758" height="1012" loading="lazy" decoding="async">
-                            <span class="m-product__flag">Available</span>
-                        </a>
-                        <div class="m-product__body">
-                            <div class="m-product__info">
-                                <h2 class="m-product__name"><a href="product-detail.html?id=diplomat-executive-suit">The Diplomat Executive Suit</a></h2>
-                                <p class="m-product__note">For the long view.</p>
-                                <span class="m-product__price" data-price-usd="2450">$2,450</span>
-                            </div>
-                            <a class="m-product__cart" href="product-detail.html?id=diplomat-executive-suit" aria-label="View The Diplomat Executive Suit">
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 8.4h13.6l-.8 12.1H6z"/><path d="M9 8.4V6.6a3 3 0 0 1 6 0v1.8"/></svg>
-                            </a>
-                        </div>
-                    </article>
-
-                    <article class="m-product m-shop-card" data-name="Habesha Heritage Silk Scarf" data-category="Silk Accessories" data-size="One Size" data-colour="ivory" data-availability="available" data-price="320">
-                        <a class="m-product__media" href="product-detail.html?id=habesha-heritage-scarf" aria-label="Habesha Heritage Silk Scarf">
-                            <img class="m-product__main" src="images/campaign/textile.jpg" alt="A detail of the handwoven border used in the Habesha Heritage Silk Scarf" width="760" height="954" loading="lazy" decoding="async">
-                            <img class="m-product__alt" src="images/campaign/piece-02.jpg" alt="" aria-hidden="true" width="758" height="1012" loading="lazy" decoding="async">
-                            <span class="m-product__flag">Handwoven</span>
-                        </a>
-                        <div class="m-product__body">
-                            <div class="m-product__info">
-                                <h2 class="m-product__name"><a href="product-detail.html?id=habesha-heritage-scarf">Habesha Heritage Silk Scarf</a></h2>
-                                <p class="m-product__note">A private detail.</p>
-                                <span class="m-product__price" data-price-usd="320">$320</span>
-                            </div>
-                            <a class="m-product__cart" href="product-detail.html?id=habesha-heritage-scarf" aria-label="View Habesha Heritage Silk Scarf">
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 8.4h13.6l-.8 12.1H6z"/><path d="M9 8.4V6.6a3 3 0 0 1 6 0v1.8"/></svg>
-                            </a>
-                        </div>
-                    </article>
+                    <p class="m-shop-empty" role="status">Loading pieces from the House&hellip;</p>
 
                 </div>
 
@@ -441,8 +330,8 @@
 
     <script src="js/main.js?v=10"></script>
     <script src="js/maison.js?v=10"></script>
-    <script src="js/shop.js?v=10"></script>
+    <script src="js/shop.js?v=11"></script>
     <script src="js/config.js"></script>
-    <script type="module" src="js/integration.js"></script>
+    <script type="module" src="js/integration.js?v=11"></script>
 </body>
 </html>

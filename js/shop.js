@@ -7,9 +7,29 @@
     function initShop() {
 
     var grid = document.getElementById('m-shop-grid');
-    if (!grid) return;
+    if (!grid || grid.dataset.shopInitialised) return;
+    grid.dataset.shopInitialised = '1';
 
     var cards = Array.prototype.slice.call(grid.querySelectorAll('.m-shop-card'));
+
+    /* Category filters come from the backend products actually rendered,
+       never from a hardcoded list. */
+    var categoryWrap = document.getElementById('m-category-filters');
+    if (categoryWrap) {
+        var seen = {};
+        categoryWrap.innerHTML = cards.map(function (card) {
+            return card.getAttribute('data-category') || '';
+        }).filter(function (cat) {
+            if (!cat || seen[cat]) return false;
+            seen[cat] = true;
+            return true;
+        }).map(function (cat) {
+            var safe = cat.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+            return '<label class="m-check"><input type="checkbox" value="' + safe + '" data-filter="category">' +
+                '<span class="m-check__box"></span>' + safe +
+                '<span class="m-check__count" data-count-category="' + safe + '">0</span></label>';
+        }).join('');
+    }
     var categoryBoxes = Array.prototype.slice.call(document.querySelectorAll('[data-filter="category"]'));
     var sizeChips = Array.prototype.slice.call(document.querySelectorAll('.m-size-chip'));
     var colourDots = Array.prototype.slice.call(document.querySelectorAll('.m-color-dot'));
@@ -109,6 +129,18 @@
             var n = cards.filter(function (c) { return c._data.category === value; }).length;
             el.textContent = n;
         });
+        $$('[data-count-availability]').forEach(function (el) {
+            var value = el.getAttribute('data-count-availability');
+            el.textContent = cards.filter(function (c) { return c._data.availability === value; }).length;
+        });
+        sizeChips.forEach(function (chipEl) {
+            var value = chipEl.getAttribute('data-size');
+            chipEl.style.display = cards.some(function (c) { return c._data.sizes.indexOf(value) !== -1; }) ? '' : 'none';
+        });
+        colourDots.forEach(function (dot) {
+            var value = dot.getAttribute('data-colour');
+            dot.style.display = cards.some(function (c) { return c._data.colour === value; }) ? '' : 'none';
+        });
         $$('[data-count-size]').forEach(function (el) {
             var value = el.getAttribute('data-count-size');
             var n = cards.filter(function (c) {
@@ -181,7 +213,7 @@
         sorted.forEach(function (card) { grid.appendChild(card); });
 
         if (countEl) countEl.textContent = ('0' + visible.length).slice(-2) + (visible.length === 1 ? ' Piece' : ' Pieces');
-        if (emptyEl) emptyEl.classList.toggle('is-visible', visible.length === 0);
+        if (emptyEl) emptyEl.classList.toggle('is-visible', cards.length > 0 && visible.length === 0);
         sizeChips.forEach(function (chipEl) {
             chipEl.setAttribute('aria-pressed', String(chipEl.classList.contains('is-active')));
         });
@@ -231,8 +263,8 @@
         priceRange.addEventListener('input', function () {
             state.max = parseInt(priceRange.value, 10) || PRICE_MAX;
             if (priceLabel) priceLabel.textContent = formatMoney(state.max);
+            apply();
         });
-        priceRange.addEventListener('change', apply);
     }
 
     if (sortSelect) {
@@ -313,5 +345,8 @@
     apply();
     }
     window.ADISS_initShop = initShop;
-    initShop();
+    window.setTimeout(function () {
+        var grid = document.getElementById('m-shop-grid');
+        if (grid && !grid.dataset.shopInitialised) initShop();
+    }, 8000);
 })();
