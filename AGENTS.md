@@ -45,4 +45,4 @@ Repo `barkotzewdu/Addis-luxury` (private, branch `main`). Git is NOT installed. 
 4. `POST /git/commits`: `{message,tree,parents:[headSha]}`.
 5. `PATCH /git/refs/heads/main`: `{sha,force:false}`.
 
-Pipe JSON via `--input -`. `base_tree` keeps repo-only files. Deploy only: `*.html`, `css/`, `js/`, `images/`, `.htaccess`, `sitemap.xml`, `AGENTS.md`. Exclude `.playwright-mcp/`, `.opencode/`, `opencode.json`.
+Pipe JSON via `--input -`. `base_tree` keeps repo-only files. Deploy only: `*.html`, `css/`, `js/`, `admin/`, `images/`, `.htaccess`, `sitemap.xml`, `AGENTS.md`. Exclude `.playwright-mcp/`, `.opencode/`, `opencode.json`.

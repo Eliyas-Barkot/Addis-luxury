@@ -1,23 +1,28 @@
-/* ========================================================================
-   ADISS - PRIVATE CLIENT ROUTE GUARD
-   The site is still a front-end simulation, but the salon should never be
-   shown without a stored session. Loaded in <head> so the redirect happens
-   before the private client page paints.
-   ======================================================================== */
+/* ==========================================================================
+   ADISS — PRIVATE CLIENT ROUTE GUARD (classic script)
+   Runs in <head> so a private page never paints for a visitor without a
+   session. Reads the same record as js/core/session.js.
+
+   This is a convenience gate only; the backend authorises every request.
+   ========================================================================== */
 (function () {
     'use strict';
 
-    function readSession() {
+    var KEY = 'adiss.session';
+
+    function signedIn() {
         try {
-            const raw = window.localStorage.getItem('addis_session');
-            const parsed = raw ? JSON.parse(raw) : null;
-            return parsed && parsed.email ? parsed : null;
+            var raw = window.localStorage.getItem(KEY) || window.sessionStorage.getItem(KEY);
+            if (!raw) return false;
+            var parsed = JSON.parse(raw);
+            return Boolean(parsed && parsed.refresh);
         } catch (err) {
-            return null;
+            return false;
         }
     }
 
-    if (!readSession()) {
-        window.location.replace('login.html?next=account.html');
-    }
+    if (signedIn()) return;
+
+    var next = window.location.pathname.split('/').pop() + window.location.search;
+    window.location.replace('login.html?next=' + encodeURIComponent(next || 'account.html'));
 })();

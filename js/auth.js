@@ -1,302 +1,494 @@
-/* ========================================================================
-   ADISS — UNIFIED AUTH ENGINE
-   Powers login.html (Sign In <-> Create Account inline toggle): password
-   visibility, view switching, validation and submission routing.
-   Vanilla JS, no dependencies.
-   ======================================================================== */
+/* ==========================================================================
+   ADISS — PRIVATE CLIENT ACCESS
+   Drives login.html: mode switching, validation, reveal controls, submission
+   against the Spring Boot auth endpoints, and role-aware navigation.
 
-document.addEventListener('DOMContentLoaded', () => {
+   All data comes from the backend. Nothing is fabricated: no demo account,
+   no local session, no password recovery UI while the endpoint does not exist.
+   ========================================================================== */
+import * as session from './core/session.js';
 
-    /* -------------------------------------------------------------------
-       0. Brand Preloader — fade out once the page has fully loaded
-       ------------------------------------------------------------------- */
-    const preloader = document.getElementById('preloader');
+const $ = (selector, root) => (root || document).querySelector(selector);
+const $$ = (selector, root) => Array.prototype.slice.call((root || document).querySelectorAll(selector));
 
-    function dismissPreloader() {
-        if (!preloader) return;
-        preloader.classList.add('is-hidden');
-        preloader.setAttribute('aria-hidden', 'true');
-        window.setTimeout(() => {
-            preloader.style.display = 'none';
-        }, 800);
-    }
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const MIN_PASSWORD = 8;
 
-    if (document.readyState === 'complete') {
-        window.setTimeout(dismissPreloader, 250);
-    } else {
-        window.addEventListener('load', () => window.setTimeout(dismissPreloader, 250));
-    }
+/* ------------------------------------------------------------------ shell */
 
-    /* -------------------------------------------------------------------
-       0b. Form State Baseline — force every input to an empty string on
-           load so restored autofill / test data (e.g. "Fletcher") cannot
-           linger in the register form.
-       ------------------------------------------------------------------- */
-    const formState = {};
+const preloader = $('#preloader');
 
-    document.querySelectorAll('.auth-form input, .signup-form input').forEach(field => {
-        const key = field.name || field.id;
-        if (!key) return;
+function dismissPreloader() {
+    if (!preloader || preloader.classList.contains('is-hidden')) return;
+    preloader.classList.add('is-hidden');
+    preloader.setAttribute('aria-hidden', 'true');
+    window.setTimeout(() => preloader.remove(), 900);
+}
 
-        if (field.type === 'checkbox') {
-            formState[key] = false;
-            return;
-        }
+if (document.readyState === 'complete') {
+    window.setTimeout(dismissPreloader, 220);
+} else {
+    window.addEventListener('load', () => window.setTimeout(dismissPreloader, 220));
+}
+/* Never let a slow image hold the entrance. */
+window.setTimeout(dismissPreloader, 2600);
 
-        formState[key] = '';
-        if (field.type === 'text' || field.type === 'email' || field.type === 'password') {
-            field.value = '';
-        }
-    });
+/* ------------------------------------------------------------------ views */
 
-    /* -------------------------------------------------------------------
-       0c. Small helpers
-       ------------------------------------------------------------------- */
-    const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const panel = $('#auth-panel');
+const viewsWrap = $('#auth-views');
+const views = { signin: $('#view-signin'), register: $('#view-register') };
+const tabs = $$('.a-mode');
+const statusEl = $('#auth-status');
+const liveEl = $('#auth-live');
 
-    function setStatus(el, message, type) {
-        if (!el) return;
-        el.textContent = message || '';
-        el.classList.remove('is-error', 'is-success');
-        if (type) el.classList.add('is-' + type);
-        el.classList.toggle('is-visible', Boolean(message));
-    }
+let current = 'signin';
 
-    /* -------------------------------------------------------------------
-       1. Password Visibility Toggle (works on every eye button)
-       ------------------------------------------------------------------- */
-    document.querySelectorAll('.eye-toggle').forEach(toggle => {
-        const targetId = toggle.getAttribute('data-eye');
-        let input = targetId ? document.getElementById(targetId) : null;
+function announce(message) {
+    if (liveEl) liveEl.textContent = message;
+}
 
-        if (!input) {
-            const wrap = toggle.closest('.password-wrap');
-            input = wrap ? wrap.querySelector('input') : null;
-        }
-        // Fallback: an unlabelled eye toggle inside .password-wrap
-        if (!input && toggle.id === 'eye-toggle') {
-            input = document.getElementById('password');
-        }
-        if (!input) return;
+function setStatus(message, tone) {
+    if (!statusEl) return;
+    statusEl.textContent = message || '';
+    statusEl.classList.toggle('is-error', tone === 'error');
+}
 
-        toggle.addEventListener('click', () => {
-            const isVisible = input.type === 'text';
+function clearStatus() {
+    setStatus('', null);
+}
 
-            input.type = isVisible ? 'password' : 'text';
-            toggle.setAttribute('aria-pressed', String(!isVisible));
-            toggle.setAttribute('aria-label', isVisible ? 'Show password' : 'Hide password');
+function activate(mode, options) {
+    const opts = options || {};
+    if (!views[mode] || mode === current) return;
 
-            const caret = input.value.length;
-            input.focus();
-            try {
-                input.setSelectionRange(caret, caret);
-            } catch (err) {
-                /* not supported on every input type */
-            }
-        });
-    });
+    const outgoing = views[current];
+    const incoming = views[mode];
+    const startHeight = viewsWrap.getBoundingClientRect().height;
 
-    /* -------------------------------------------------------------------
-       2. Inline View Switch — Sign In <-> Create Account (login.html)
-       ------------------------------------------------------------------- */
-    const viewsWrap = document.getElementById('auth-views');
-    const switchLink = document.getElementById('auth-switch-link');
-    const switchPrompt = document.getElementById('auth-switch-prompt');
-    const views = {
-        signin: document.getElementById('view-signin'),
-        register: document.getElementById('view-register')
-    };
+    outgoing.hidden = true;
+    outgoing.classList.remove('is-active');
+    outgoing.setAttribute('aria-hidden', 'true');
 
-    const SWITCH_COPY = {
-        signin: { prompt: 'New to ADISS?', link: 'Create an Account', target: 'register' },
-        register: { prompt: 'Already part of the fold?', link: 'Sign In', target: 'signin' }
-    };
+    incoming.hidden = false;
+    incoming.setAttribute('aria-hidden', 'false');
+    incoming.classList.add('is-active');
 
-    function activateView(target) {
-        if (!viewsWrap || !views[target]) return;
+    const endHeight = incoming.getBoundingClientRect().height;
 
-        const incoming = views[target];
-        const outgoing = views.signin && views.signin.classList.contains('is-active')
-            ? views.signin
-            : (views.register && views.register.classList.contains('is-active') ? views.register : null);
-
-        if (incoming === outgoing) return;
-
-        // Lock the current height, then animate to the incoming view's height.
-        const startHeight = viewsWrap.offsetHeight;
+    if (!REDUCED && startHeight && endHeight) {
         viewsWrap.style.height = startHeight + 'px';
-
-        if (outgoing) {
-            outgoing.classList.remove('is-active');
-            outgoing.setAttribute('aria-hidden', 'true');
-        }
-        incoming.classList.add('is-active');
-        incoming.setAttribute('aria-hidden', 'false');
-
-        const copy = SWITCH_COPY[target];
-        if (switchPrompt) switchPrompt.textContent = copy.prompt;
-        if (switchLink) {
-            switchLink.textContent = copy.link;
-            switchLink.setAttribute('data-target', copy.target);
-            switchLink.setAttribute('aria-controls', 'view-' + copy.target);
-            switchLink.setAttribute('aria-expanded', String(copy.target === 'signin'));
-        }
-
-        const endHeight = incoming.offsetHeight;
-        requestAnimationFrame(() => {
-            viewsWrap.style.height = endHeight + 'px';
-        });
-
-        const release = () => {
+        viewsWrap.style.overflow = 'hidden';
+        void viewsWrap.offsetHeight;
+        viewsWrap.style.transition = 'height .55s cubic-bezier(.22,1,.36,1)';
+        viewsWrap.style.height = endHeight + 'px';
+        window.setTimeout(() => {
             viewsWrap.style.height = '';
-            viewsWrap.removeEventListener('transitionend', release);
-        };
-        viewsWrap.addEventListener('transitionend', release);
-        window.setTimeout(release, 700);
-
-        const firstField = incoming.querySelector('input:not([type="checkbox"])');
-        if (firstField) {
-            window.setTimeout(() => firstField.focus({ preventScroll: true }), 320);
-        }
+            viewsWrap.style.overflow = '';
+            viewsWrap.style.transition = '';
+        }, 600);
     }
 
-    if (viewsWrap && switchLink) {
-        switchLink.addEventListener('click', () => {
-            activateView(switchLink.getAttribute('data-target') || 'register');
-        });
-
-        // Deep-link support: login.html#register or ?view=register
-        const requested = (
-            window.location.hash.replace('#', '') ||
-            new URLSearchParams(window.location.search).get('view') ||
-            ''
-        ).toLowerCase();
-
-        if (['register', 'signup', 'create', 'join'].includes(requested)) {
-            activateView('register');
-        }
-    }
-
-    /* -------------------------------------------------------------------
-       3. Form Validation & Submission
-       ------------------------------------------------------------------- */
-    document.querySelectorAll('.auth-form, .signup-form').forEach(form => {
-        const statusEl = form.querySelector('.form-status');
-        const fields = Array.from(form.querySelectorAll('input[required], textarea[required], select[required]'));
-
-        // Clear the error state as the user corrects a field.
-        fields.forEach(field => {
-            const evt = field.type === 'checkbox' ? 'change' : 'input';
-            field.addEventListener(evt, () => {
-                field.classList.remove('is-invalid', 'error');
-                field.removeAttribute('aria-invalid');
-                if (statusEl && statusEl.classList.contains('is-error')) {
-                    setStatus(statusEl, '', null);
-                }
-            });
-        });
-
-        form.addEventListener('submit', (event) => {
-            event.preventDefault();
-
-            let firstInvalid = null;
-
-            fields.forEach(field => {
-                const value = (field.value || '').trim();
-                let invalid = false;
-
-                if (field.type === 'checkbox') {
-                    invalid = !field.checked;
-                } else if (field.type === 'email') {
-                    invalid = !EMAIL_PATTERN.test(value);
-                } else if (field.type === 'password') {
-                    invalid = value.length < 8;
-                } else {
-                    invalid = value.length === 0;
-                }
-
-                if (invalid) {
-                    field.classList.add('is-invalid');
-                    field.setAttribute('aria-invalid', 'true');
-                    firstInvalid = firstInvalid || field;
-                } else {
-                    field.classList.remove('is-invalid');
-                    field.removeAttribute('aria-invalid');
-                }
-            });
-
-            if (firstInvalid) {
-                setStatus(statusEl, 'Please complete the highlighted fields to continue.', 'error');
-                firstInvalid.focus();
-                return;
-            }
-
-            const submitBtn = form.querySelector('.btn-cultivate');
-            if (submitBtn) {
-                submitBtn.disabled = true;
-                submitBtn.textContent = 'Please wait...';
-            }
-            setStatus(statusEl, 'One moment - preparing your private atelier...', 'success');
-
-            const requestedNext = new URLSearchParams(window.location.search).get('next');
-            const destination = requestedNext === 'account.html'
-                ? 'account.html'
-                : (form.getAttribute('data-success') || 'account.html');
-
-            const emailField = form.querySelector('input[type="email"]');
-            const firstField = form.querySelector('input[name="firstName"]');
-            const lastField = form.querySelector('input[name="lastName"]');
-            const email = emailField ? emailField.value.trim() : '';
-            const typedName = [firstField, lastField]
-                .filter(Boolean)
-                .map(field => field.value.trim())
-                .filter(Boolean)
-                .join(' ');
-            const fallbackName = email ? email.split('@')[0].replace(/[._-]+/g, ' ') : 'Private Client';
-
-            try {
-                window.localStorage.setItem('addis_session', JSON.stringify({
-                    email: email,
-                    name: typedName || fallbackName,
-                    createdAt: Date.now()
-                }));
-            } catch (err) {
-                setStatus(statusEl, 'Your browser is blocking local storage, so the salon cannot be opened in this session.', 'error');
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = 'Sign In';
-                }
-                return;
-            }
-
-            window.setTimeout(() => {
-                window.location.href = destination;
-            }, 500);
-        });
+    tabs.forEach((tab) => {
+        const on = tab.getAttribute('data-mode') === mode;
+        tab.classList.toggle('is-active', on);
+        tab.setAttribute('aria-selected', on ? 'true' : 'false');
+        tab.tabIndex = on ? 0 : -1;
     });
 
-    /* -------------------------------------------------------------------
-       4. Forgot Password
-       ------------------------------------------------------------------- */
-    const forgotLink = document.getElementById('forgot-password');
-    if (forgotLink) {
-        forgotLink.addEventListener('click', (event) => {
-            event.preventDefault();
-            const form = forgotLink.closest('form');
-            const statusEl = form ? form.querySelector('.form-status') : null;
-            setStatus(statusEl, 'A password reset link has been dispatched to your email address.', 'success');
-        });
+    current = mode;
+    clearStatus();
+
+    if (opts.focus !== false) {
+        const first = incoming.querySelector('input:not([type="checkbox"])');
+        if (first) {
+            window.setTimeout(() => first.focus({ preventScroll: true }), REDUCED ? 0 : 280);
+        }
     }
 
-    /* -------------------------------------------------------------------
-       5. Social Auth Feedback
-       ------------------------------------------------------------------- */
-    document.querySelectorAll('.btn-social').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const provider = btn.getAttribute('data-provider') || 'provider';
-            const form = btn.closest('form');
-            const statusEl = form ? form.querySelector('.form-status') : null;
-            setStatus(statusEl, 'Connecting to ' + provider + '…', 'success');
-        });
+    if (opts.history !== false) {
+        const url = new URL(window.location.href);
+        if (mode === 'register') url.searchParams.set('mode', 'register');
+        else url.searchParams.delete('mode');
+        url.hash = '';
+        window.history.replaceState({}, '', url);
+    }
+
+    announce(mode === 'register' ? 'Create an account form.' : 'Sign in form.');
+}
+
+tabs.forEach((tab) => {
+    tab.addEventListener('click', () => activate(tab.getAttribute('data-mode')));
+    tab.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+        event.preventDefault();
+        const next = current === 'signin' ? 'register' : 'signin';
+        activate(next);
+        const target = tabs.find((item) => item.getAttribute('data-mode') === next);
+        if (target) target.focus();
     });
 });
+
+/* Deep links: ?mode=register, #register */
+const requested = (
+    new URLSearchParams(window.location.search).get('mode') ||
+    window.location.hash.replace('#', '') ||
+    ''
+).toLowerCase();
+
+if (requested === 'register' || requested === 'signup' || requested === 'create') {
+    activate('register', { focus: false, history: false });
+}
+
+/* --------------------------------------------------------- continue strip */
+
+function renderContinue() {
+    const strip = $('#auth-continue');
+    if (!strip || !session.isSignedIn()) return;
+
+    const user = session.getUser();
+    const emailEl = $('#auth-continue-email');
+    const go = $('#auth-continue-go');
+
+    if (emailEl) emailEl.textContent = (user && user.email) || 'your account';
+    if (go) go.setAttribute('href', session.homeFor(user));
+    strip.hidden = false;
+}
+
+renderContinue();
+
+/* --------------------------------------------------------------- password */
+
+$$('.a-reveal').forEach((button) => {
+    const input = document.getElementById(button.getAttribute('data-reveal'));
+    if (!input) return;
+
+    button.addEventListener('click', () => {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        button.setAttribute('aria-pressed', show ? 'true' : 'false');
+        button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        input.focus({ preventScroll: true });
+        try {
+            const end = input.value.length;
+            input.setSelectionRange(end, end);
+        } catch (err) { /* not supported on every input */ }
+    });
+});
+
+function scorePassword(value) {
+    if (!value) return 0;
+    let score = 0;
+    if (value.length >= MIN_PASSWORD) score += 1;
+    if (value.length >= 12) score += 1;
+    if (/[A-Z]/.test(value) && /[a-z]/.test(value)) score += 1;
+    if (/\d/.test(value) && /[^A-Za-z0-9]/.test(value)) score += 1;
+    return Math.min(3, score);
+}
+
+const STRENGTH_LABELS = ['At least 8 characters', 'Quiet', 'Considered', 'Substantial'];
+
+function updateStrength(input) {
+    const meter = $('#register-password-strength');
+    if (!meter) return;
+
+    if (!input.value) {
+        meter.hidden = true;
+        return;
+    }
+
+    const field = input.closest('.a-field');
+    if (field && field.classList.contains('is-invalid')) {
+        meter.hidden = true;
+        return;
+    }
+
+    meter.hidden = false;
+    const score = scorePassword(input.value);
+    meter.setAttribute('data-strength', String(score));
+    const label = meter.querySelector('.a-strength__label');
+    if (label) label.textContent = STRENGTH_LABELS[score] || STRENGTH_LABELS[0];
+}
+
+/* ------------------------------------------------------------- validation */
+
+function errorFor(input) {
+    const id = input.getAttribute('aria-describedby');
+    if (!id) return null;
+    /* aria-describedby may reference the message plus a static hint. */
+    const ids = id.split(/\s+/);
+    for (let i = 0; i < ids.length; i++) {
+        const el = document.getElementById(ids[i]);
+        if (el && el.classList.contains('a-error')) return el;
+    }
+    return null;
+}
+
+function setFieldError(input, message) {
+    const field = input.closest('.a-field');
+    const error = errorFor(input);
+    const invalid = Boolean(message);
+
+    if (field) field.classList.toggle('is-invalid', invalid);
+    input.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+    if (error) error.textContent = message || '';
+
+    if (input.name === 'password' && invalid) {
+        const meter = $('#register-password-strength');
+        if (meter) meter.hidden = true;
+    }
+}
+
+function revealField(input) {
+    if (!input) return;
+    input.focus({ preventScroll: true });
+    const field = input.closest('.a-field');
+    if (field) {
+        field.scrollIntoView({ block: 'nearest', behavior: REDUCED ? 'auto' : 'smooth' });
+    }
+}
+
+function validateField(form, input, mode) {
+    const value = (input.value || '').trim();
+
+    switch (input.name) {
+        case 'firstName':
+            if (!value) return 'Enter your first name.';
+            if (value.length > 80) return 'That name is too long.';
+            return '';
+        case 'lastName':
+            if (!value) return 'Enter your last name.';
+            if (value.length > 80) return 'That name is too long.';
+            return '';
+        case 'email':
+            if (!value) return 'Enter the email address on your account.';
+            if (!EMAIL.test(value)) return 'Enter a valid email address.';
+            return '';
+        case 'password': {
+            if (!value) return 'Enter your password.';
+            if (mode === 'register' && value.length < MIN_PASSWORD) return 'Use at least 8 characters.';
+            return '';
+        }
+        case 'confirm': {
+            if (!value) return 'Repeat your password.';
+            const password = form.querySelector('[name="password"]');
+            if (password && value !== password.value) return 'The passwords do not match.';
+            return '';
+        }
+        default:
+            return '';
+    }
+}
+
+/* ------------------------------------------------------------------ submit */
+
+function setBusy(button, busy) {
+    if (!button) return;
+    const label = button.querySelector('.a-submit__label');
+    if (!label) return;
+
+    if (busy) {
+        if (!button.dataset.idleLabel) button.dataset.idleLabel = label.textContent;
+        label.textContent = 'One moment';
+        button.classList.add('is-busy');
+        button.disabled = true;
+        button.setAttribute('aria-busy', 'true');
+    } else {
+        label.textContent = button.dataset.idleLabel || label.textContent;
+        button.classList.remove('is-busy');
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+    }
+}
+
+function safeNext() {
+    const raw = new URLSearchParams(window.location.search).get('next');
+    if (!raw) return '';
+
+    let path = raw;
+    try { path = decodeURIComponent(raw); } catch (err) { path = raw; }
+    path = path.replace(/^\.?\//, '');
+
+    if (!path || path.indexOf('//') === 0) return '';
+    if (/^[a-z][a-z0-9+.-]*:/i.test(path)) return '';
+    if (/\.html($|[?#])/i.test(path) || /^admin\/($|[?#])/i.test(path)) return path;
+    return '';
+}
+
+function greetingName(user) {
+    const profile = (user && user.profile) || {};
+    if (profile.firstName) return profile.firstName;
+    if (profile.fullName) return String(profile.fullName).split(/\s+/)[0];
+    const roles = (user && user.roles) || [];
+    if (roles.indexOf('ADMIN') !== -1 || roles.indexOf('SUPER_ADMIN') !== -1) return 'Administrator';
+    if (user && user.email) return String(user.email).split('@')[0];
+    return 'Welcome';
+}
+
+function successCopy(user, mode) {
+    const profile = (user && user.profile) || {};
+    const roles = (user && user.roles) || [];
+    const admin = roles.indexOf('ADMIN') !== -1 || roles.indexOf('SUPER_ADMIN') !== -1;
+
+    if (mode === 'register') {
+        return { kicker: 'Private Client', title: 'Welcome to the House', note: 'Preparing your account…' };
+    }
+
+    if (admin) {
+        return {
+            kicker: 'Restricted access',
+            title: roles.indexOf('SUPER_ADMIN') !== -1 ? 'Super administrator' : 'Administrator',
+            note: 'Opening the console…'
+        };
+    }
+
+    return {
+        kicker: 'Welcome back',
+        title: profile.firstName || greetingName(user),
+        note: 'Opening your atelier…'
+    };
+}
+
+function complete(user, options) {
+    const opts = options || {};
+    const kicker = $('.a-success__kicker');
+    const title = $('#auth-success-title');
+    const note = $('#auth-success-note');
+    const success = $('#auth-success');
+
+    if (kicker) kicker.textContent = opts.kicker || 'Private Client';
+    if (title) title.textContent = opts.title || greetingName(user);
+    if (note) note.textContent = opts.note || 'Opening your atelier…';
+
+    if (panel) panel.classList.add('is-complete');
+    if (panel) panel.scrollTo({ top: 0, behavior: 'auto' });
+    if (success) {
+        success.setAttribute('aria-hidden', 'false');
+        success.setAttribute('tabindex', '-1');
+        try { success.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
+    }
+
+    announce((opts.title || greetingName(user)) + '. Redirecting.');
+
+    const destination = opts.destination || session.homeFor(user);
+    const wait = REDUCED ? 420 : 1250;
+
+    return new Promise((resolve) => {
+        window.setTimeout(() => {
+            window.location.assign(destination);
+            resolve();
+        }, wait);
+    });
+}
+
+function applyServerFieldErrors(form, fieldErrors) {
+    let mapped = 0;
+    Object.keys(fieldErrors || {}).forEach((name) => {
+        const input = form.elements.namedItem(name);
+        if (!input || !input.tagName || input.tagName !== 'INPUT') return;
+        const raw = fieldErrors[name];
+        const message = Array.isArray(raw) ? raw.join(' ') : String(raw);
+        setFieldError(input, message);
+        mapped += 1;
+    });
+    return mapped;
+}
+
+function describeFailure(err, mode) {
+    const status = err && err.status;
+
+    if (status === 401) return 'That email and password do not match our records.';
+    if (status === 403) return 'This account cannot enter here. Write to the House for assistance.';
+    if (status === 409) return (err && err.message) || 'An account already exists for that email address.';
+    if (status === 0) return (err && err.message) || 'The House could not be reached. Check your connection and try again.';
+    if (status === 400 || status === 422) return 'Please review the highlighted fields.';
+    if (mode === 'register' && status === 500) return 'We could not open the account just now. Please try again in a moment.';
+    return (err && err.message) || 'Something interrupted the request. Please try again.';
+}
+
+async function submit(form, mode) {
+    clearStatus();
+
+    const inputs = $$('input', form).filter((input) => input.type !== 'checkbox');
+    let firstInvalid = null;
+
+    inputs.forEach((input) => {
+        const message = validateField(form, input, mode);
+        setFieldError(input, message);
+        if (message && !firstInvalid) firstInvalid = input;
+    });
+
+    if (firstInvalid) {
+        setStatus('Please review the highlighted fields.', 'error');
+        revealField(firstInvalid);
+        return;
+    }
+
+    const button = form.querySelector('.a-submit');
+    const rememberInput = form.querySelector('[name="remember"]');
+    const remember = rememberInput ? rememberInput.checked : false;
+    const email = form.querySelector('[name="email"]').value.trim();
+    const password = form.querySelector('[name="password"]').value;
+
+    setBusy(button, true);
+    setStatus(mode === 'signin' ? 'Opening your account…' : 'Preparing your account…', null);
+
+    try {
+        if (mode === 'signin') {
+            const user = await session.signIn(email, password, remember);
+            await complete(user, Object.assign(successCopy(user, 'signin'), {
+                destination: safeNext() || session.homeFor(user)
+            }));
+        } else {
+            const user = await session.register({
+                firstName: form.querySelector('[name="firstName"]').value.trim(),
+                lastName: form.querySelector('[name="lastName"]').value.trim(),
+                email: email,
+                password: password
+            }, remember);
+
+            await complete(user, Object.assign(successCopy(user, 'register'), {
+                destination: safeNext() || session.homeFor(user)
+            }));
+        }
+    } catch (err) {
+        const mapped = applyServerFieldErrors(form, err && err.fieldErrors);
+        setStatus(describeFailure(err, mode), 'error');
+        if (mapped) {
+            const first = form.querySelector('.a-field.is-invalid input');
+            if (first) revealField(first);
+        }
+    } finally {
+        setBusy(button, false);
+    }
+}
+
+function wire(form, mode) {
+    if (!form) return;
+
+    const inputs = $$('input', form).filter((input) => input.type !== 'checkbox');
+
+    inputs.forEach((input) => {
+        input.addEventListener('blur', () => {
+            if (!input.value && !input.closest('.a-field').classList.contains('is-invalid')) return;
+            setFieldError(input, validateField(form, input, mode));
+        });
+
+        input.addEventListener('input', () => {
+            if (input.closest('.a-field').classList.contains('is-invalid')) {
+                setFieldError(input, validateField(form, input, mode));
+            }
+            if (mode === 'register' && input.name === 'password') updateStrength(input);
+            if (statusEl && statusEl.classList.contains('is-error')) clearStatus();
+        });
+    });
+
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        submit(form, mode);
+    });
+}
+
+wire($('#auth-form-signin'), 'signin');
+wire($('#auth-form-register'), 'register');

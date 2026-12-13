@@ -16,24 +16,24 @@
     const DEFAULTS = {
         profile: {
             fullName: 'Private Client',
-            country: 'UAE',
-            language: 'English / Amharic / French',
-            currency: 'AED'
+            country: '',
+            language: '',
+            currency: ''
         },
         measurements: {
-            height: '188',
-            weight: '50',
-            build: 'Slim',
+            height: '',
+            weight: '',
+            build: '',
             shoulder: '',
             chest: '',
             waist: '',
-            fit: 'Tailored'
+            fit: ''
         },
         preferences: {
-            preferredFit: 'Tailored',
-            favoriteCollection: 'Monarch',
-            materials: ['Cotton', 'Cashmere', 'Wool'],
-            palette: ['Ivory', 'Charcoal', 'Camel', 'Black']
+            preferredFit: '',
+            favoriteCollection: '',
+            materials: [],
+            palette: []
         }
     };
 
@@ -63,9 +63,19 @@
 
     function readSession() {
         try {
-            const raw = localStorage.getItem('addis_session');
-            const parsed = raw ? JSON.parse(raw) : null;
-            return parsed && parsed.email ? parsed : null;
+            const raw = window.localStorage.getItem('adiss.session') ||
+                window.sessionStorage.getItem('adiss.session');
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            const user = parsed && parsed.user;
+            if (!user) return null;
+
+            const profile = user.profile || {};
+            const name = [profile.firstName, profile.lastName].filter(Boolean).join(' ').trim();
+            return {
+                email: user.email || '',
+                name: name || String(user.email || '').split('@')[0]
+            };
         } catch (err) {
             return null;
         }
@@ -284,9 +294,10 @@
 
     function computeRecommendations() {
         const m = store.measurements;
-        const fit = String(m.fit || store.preferences.preferredFit || 'Tailored').toLowerCase();
+        const hasBasis = Boolean(m.height || m.weight || m.chest || m.waist || m.fit);
+        if (!hasBasis) return null;
 
-        // Preferred fit moves the intended silhouette.
+        const fit = String(m.fit || store.preferences.preferredFit || '').toLowerCase();
         let fitShift = 0;
         if (fit === 'oversized') fitShift = 1;
 
@@ -299,27 +310,28 @@
 
     function refreshRecommendations() {
         const recs = computeRecommendations();
+        const empty = 'Add your measurements to receive a size recommendation.';
 
-        Object.keys(recs).forEach(function (key) {
+        Object.keys(BASE).forEach(function (key) {
             const card = document.querySelector('[data-rec="' + key + '"]');
             if (!card) return;
 
             const sizeEl = card.querySelector('[data-rec-size]');
             const leadEl = card.querySelector('.pc-reason__lead');
 
-            if (sizeEl) sizeEl.textContent = recs[key].size;
+            if (!recs) {
+                if (sizeEl) sizeEl.textContent = '—';
+                if (leadEl) leadEl.textContent = empty;
+                return;
+            }
+
+            const size = recs[key].size;
+            if (sizeEl) sizeEl.textContent = size;
 
             if (leadEl) {
-                const fitLabel = store.measurements.fit || store.preferences.preferredFit || 'Tailored';
-                const size = recs[key].size;
-                if (key === 'heritage') {
-                    leadEl.textContent = 'Based on your height, weight and ' + fitLabel.toLowerCase() +
-                        ' fit, Size ' + size + ' delivers the intended silhouette.';
-                } else if (key === 'signature') {
-                    leadEl.textContent = 'Size ' + size + ' suits your frame while allowing the knit to relax naturally over time.';
-                } else if (key === 'trench') {
-                    leadEl.textContent = 'Size ' + size + ' gives the trench the layered ease the House intends over tailoring.';
-                }
+                const fit = store.measurements.fit || store.preferences.preferredFit;
+                leadEl.textContent = 'Size ' + size + ' is suggested from your recorded measurements' +
+                    (fit ? ' and ' + String(fit).toLowerCase() + ' fit' : '') + '. Confirm with the atelier before ordering.';
             }
         });
     }
@@ -384,11 +396,12 @@
     if (signOut) {
         signOut.addEventListener('click', function () {
             try {
-                localStorage.removeItem('addis_session');
+                localStorage.removeItem('adiss.session');
+                sessionStorage.removeItem('adiss.session');
             } catch (err) {
                 /* storage unavailable - the navigation still leaves the salon */
             }
-            window.location.replace('index.html');
+            window.location.replace('login.html');
         });
     }
 
@@ -396,6 +409,15 @@
        9. Hydrate from the private client record
        ------------------------------------------------------------------- */
     function hydrate() {
+        // Greeting — only the signed-in client's own name, never a placeholder.
+        const greeting = document.getElementById('pc-welcome');
+        const fullName = String(store.profile.fullName || '').trim();
+        if (greeting && fullName && fullName !== 'Private Client') {
+            greeting.textContent = 'Welcome Back, ' + fullName.split(/\s+/)[0] + '.';
+        } else if (greeting) {
+            greeting.textContent = 'Welcome Back.';
+        }
+
         // Profile
         document.querySelectorAll('#profile dd[data-field]').forEach(function (dd) {
             const key = dd.getAttribute('data-field');
