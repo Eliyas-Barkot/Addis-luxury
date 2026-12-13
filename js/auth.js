@@ -255,25 +255,27 @@ function validateField(form, input, mode) {
     switch (input.name) {
         case 'firstName':
             if (!value) return 'Enter your first name.';
-            if (value.length > 80) return 'That name is too long.';
+            if (value.length > 100) return 'Use at most 100 characters.';
             return '';
         case 'lastName':
             if (!value) return 'Enter your last name.';
-            if (value.length > 80) return 'That name is too long.';
+            if (value.length > 100) return 'Use at most 100 characters.';
             return '';
         case 'email':
             if (!value) return 'Enter the email address on your account.';
             if (!EMAIL.test(value)) return 'Enter a valid email address.';
+            if (value.length > 254) return 'Use at most 254 characters.';
             return '';
         case 'password': {
-            if (!value) return 'Enter your password.';
-            if (mode === 'register' && value.length < MIN_PASSWORD) return 'Use at least 12 characters.';
+            if (!input.value.trim()) return 'Enter your password.';
+            if (mode === 'register' && input.value.length < MIN_PASSWORD) return 'Use at least 12 characters.';
+            if (input.value.length > 128) return 'Use at most 128 characters.';
             return '';
         }
         case 'confirm': {
-            if (!value) return 'Repeat your password.';
+            if (!input.value) return 'Repeat your password.';
             const password = form.querySelector('[name="password"]');
-            if (password && value !== password.value) return 'The passwords do not match.';
+            if (password && input.value !== password.value) return 'The passwords do not match.';
             return '';
         }
         default:
@@ -384,8 +386,9 @@ function complete(user, options) {
 
 function applyServerFieldErrors(form, fieldErrors) {
     let mapped = 0;
+    const aliases = { first_name: 'firstName', last_name: 'lastName', confirmPassword: 'confirm' };
     Object.keys(fieldErrors || {}).forEach((name) => {
-        const input = form.elements.namedItem(name);
+        const input = form.elements.namedItem(aliases[name] || name);
         if (!input || !input.tagName || input.tagName !== 'INPUT') return;
         const raw = fieldErrors[name];
         const message = Array.isArray(raw) ? raw.join(' ') : String(raw);
@@ -402,7 +405,10 @@ function describeFailure(err, mode) {
     if (status === 403) return 'This account cannot enter here. Write to the House for assistance.';
     if (status === 409) return (err && err.message) || 'An account already exists for that email address.';
     if (status === 0) return (err && err.message) || 'The House could not be reached. Check your connection and try again.';
-    if (status === 400 || status === 422) return 'Please review the highlighted fields.';
+    if (status === 400 || status === 422) {
+        const msgs = Object.values((err && err.fieldErrors) || {}).map((m) => Array.isArray(m) ? m.join(' ') : String(m));
+        return msgs.length ? msgs.join(' ') : ((err && err.message && err.message !== 'Request validation failed') ? err.message : 'Please review the highlighted fields.');
+    }
     if (mode === 'register' && status === 500) return 'We could not open the account just now. Please try again in a moment.';
     return (err && err.message) || 'Something interrupted the request. Please try again.';
 }
