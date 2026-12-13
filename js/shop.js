@@ -21,12 +21,14 @@
     var chipsEl = document.getElementById('m-active-filters');
     var emptyEl = document.getElementById('m-shop-empty');
 
+    var PRICE_MAX = Math.max(3500, Math.ceil(Math.max.apply(null, cards.map(function(c){return parseFloat(c.getAttribute('data-price'))||0;}).concat([0])) / 50) * 50);
+    if (priceRange) { priceRange.max = String(PRICE_MAX); priceRange.value = String(PRICE_MAX); }
     var state = {
         categories: [],
         size: 'all',
         colour: 'all',
         availability: [],
-        max: 3500,
+        max: PRICE_MAX,
         sort: 'featured'
     };
 
@@ -63,7 +65,7 @@
         if (params.get('size')) state.size = params.get('size');
         if (params.get('colour')) state.colour = params.get('colour');
         if (params.get('availability')) state.availability = params.get('availability').split(',').filter(Boolean);
-        if (params.get('max')) state.max = parseInt(params.get('max'), 10) || 3500;
+        if (params.get('max')) state.max = parseInt(params.get('max'), 10) || PRICE_MAX;
         if (params.get('sort')) state.sort = params.get('sort');
 
         categoryBoxes.forEach(function (box) {
@@ -91,7 +93,7 @@
         if (state.size !== 'all') params.set('size', state.size);
         if (state.colour !== 'all') params.set('colour', state.colour);
         if (state.availability.length) params.set('availability', state.availability.join(','));
-        if (state.max < 3500) params.set('max', String(state.max));
+        if (state.max < PRICE_MAX) params.set('max', String(state.max));
         if (state.sort !== 'featured') params.set('sort', state.sort);
 
         var url = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
@@ -150,7 +152,7 @@
         state.availability.forEach(function (a) {
             chipsEl.appendChild(chip(a === 'coming-soon' ? 'Coming Soon' : 'In Stock', 'availability:' + a));
         });
-        if (state.max < 3500) chipsEl.appendChild(chip('Up to ' + formatMoney(state.max), 'price'));
+        if (state.max < PRICE_MAX) chipsEl.appendChild(chip('Up to ' + formatMoney(state.max), 'price'));
 
         if (chipsEl.children.length > 1) {
             var clear = document.createElement('button');
@@ -227,7 +229,7 @@
 
     if (priceRange) {
         priceRange.addEventListener('input', function () {
-            state.max = parseInt(priceRange.value, 10) || 3500;
+            state.max = parseInt(priceRange.value, 10) || PRICE_MAX;
             if (priceLabel) priceLabel.textContent = formatMoney(state.max);
         });
         priceRange.addEventListener('change', apply);
@@ -265,9 +267,9 @@
                 state.availability = state.availability.filter(function (a) { return a !== key; });
                 availabilityBoxes.forEach(function (b) { b.checked = state.availability.indexOf(b.value) !== -1; });
             } else if (type === 'price') {
-                state.max = 3500;
-                if (priceRange) priceRange.value = '3500';
-                if (priceLabel) priceLabel.textContent = formatMoney(3500);
+                state.max = PRICE_MAX;
+                if (priceRange) priceRange.value = String(PRICE_MAX);
+                if (priceLabel) priceLabel.textContent = formatMoney(PRICE_MAX);
             }
             apply();
         });
@@ -278,14 +280,14 @@
         state.size = 'all';
         state.colour = 'all';
         state.availability = [];
-        state.max = 3500;
+        state.max = PRICE_MAX;
         state.sort = 'featured';
         categoryBoxes.forEach(function (b) { b.checked = false; });
         sizeChips.forEach(function (c) { c.classList.remove('is-active'); });
         colourDots.forEach(function (d) { d.classList.remove('is-active'); });
         availabilityBoxes.forEach(function (b) { b.checked = false; });
-        if (priceRange) priceRange.value = '3500';
-        if (priceLabel) priceLabel.textContent = formatMoney(3500);
+        if (priceRange) priceRange.value = String(PRICE_MAX);
+        if (priceLabel) priceLabel.textContent = formatMoney(PRICE_MAX);
         if (sortSelect) sortSelect.value = 'featured';
         apply();
     }
